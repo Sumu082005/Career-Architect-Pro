@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Architect | AI-Powered Decision Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.5);
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 1rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px var(--primary-glow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Results Section */
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .results-section.active {
+            opacity: 1;
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin-bottom: 2rem;
+        }
+
+        .gauge-svg {
+            transform: rotate(-90deg);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 12;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 628;
+            stroke-dashoffset: 628;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .score-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .score-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            display: block;
+            line-height: 1;
+        }
+
+        .score-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .verdict {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            padding: 0.5rem 1.5rem;
+            border-radius: 99px;
+            display: inline-block;
+        }
+
+        .justifications {
+            text-align: left;
+            width: 100%;
+        }
+
+        .justification-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            animation: slideIn 0.5s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @media (max-width: 850px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .placeholder-text {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .relocation-banner {
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: none;
+            line-height: 1.4;
+        }
+        .relocation-recommended {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+        .relocation-not-recommended {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #dcfce7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Career Architect Pro</h1>
+            <p style="margin-bottom: 2rem; color: var(--text-muted);">LLM-Powered Strategy & Search-Verified Market Insights.</p>
+
+            <!-- PDF Upload Section -->
+            <div class="form-group" style="background: rgba(99, 102, 241, 0.05); padding: 1rem; border-radius: 12px; border: 1px dashed var(--primary);">
+                <label>Upload Resume/Transcript (PDF)</label>
+                <input type="file" id="resumeUpload" accept=".pdf" style="padding: 0.5rem; margin-top: 0.5rem;">
+                <p id="uploadStatus" style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-muted);"></p>
+            </div>
+
+            <div class="form-group">
+                <label>Describe your current situation or dilemma (Optional)</label>
+                <textarea id="userStory" rows="4" placeholder="e.g. I am a mid-level manager feeling burnt out, considering a move to data science but worried about the pay cut..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Current Location (City, Country)</label>
+                <input type="text" id="current_location" placeholder="e.g. San Francisco, USA">
+            </div>
+            
+            <form id="careerForm">
+                <!-- ... Goal Type and other fields ... -->
+                <div class="form-group">
+                    <label>Goal Type</label>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; text-transform: none; cursor: pointer;">
+                            <input type="radio" name="goal_type" value="Career" checked style="width: auto;"> Career
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; text-transform: none; cursor: pointer;">
+                            <input type="radio" name="goal_type" value="Education" style="width: auto;"> Education
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" id="tierGroup" style="display: none;">
+                    <label>Education Tier</label>
+                    <select id="education_tier">
+                        <option value="Bachelors">Bachelors</option>
+                        <option value="Masters">Masters</option>
+                        <option value="PhD">PhD</option>
+                    </select>
+                </div>
+
+
+                <div class="form-group" id="previousRoleContainer">
+                    <label>Previous Job Role (Optional)</label>
+                    <input type="text" id="previous_role" placeholder="e.g. Helpdesk IT">
+                </div>
+
+                <div class="form-group">
+                    <label id="targetLabel">Target Role</label>
+                    <input type="text" id="target_role" placeholder="e.g. Business Analyst">
+                </div>
+                <div class="form-group">
+                    <label>Current Role / Profile</label>
+                    <input type="text" id="current_role" placeholder="e.g. CSE Student">
+                </div>
+                <div class="form-group">
+                    <label id="skillsLabel">Current Skills (CSV)</label>
+                    <textarea id="current_skills" rows="3" placeholder="e.g. SQL, Python"></textarea>
+                </div>
+                <div class="form-group" id="workModeGroup">
+                    <label>work mode preference</label>
+                    <select id="work_mode_preference">
+                        <option value="Internship">1. Internship</option>
+                        <option value="Full-Time" selected>2. Full-Time</option>
+                        <option value="Part-Time">3. Part-Time</option>
+                    </select>
+                </div>
+                <div class="form-group" id="fundingPreferenceContainer">
+                    <label>Scholarship needed?</label>
+                    <select id="work_preference">
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+                <button type="submit" id="analyzeBtn">Analyze Path</button>
+            </form>
+        </div>
+
+        <div class="card results-card">
+            <div id="resultsPlaceholder" class="placeholder-text" style="height: 100%; display: flex; align-items: center; justify-content: center;">
+                Submit the form or upload a PDF to begin analysis.
+            </div>
+
+            <div id="resultsSection" class="results-section">
+                <!-- Score Display -->
+                <div class="gauge-container">
+                    <svg class="gauge-svg" width="240" height="240">
+                        <circle class="gauge-bg" cx="120" cy="120" r="100"></circle>
+                        <circle id="gaugeFill" class="gauge-fill" cx="120" cy="120" r="100"></circle>
+                    </svg>
+                    <div class="score-text">
+                        <span id="scoreValue" class="score-number">0</span>
+                        <span class="score-label">Score</span>
+                    </div>
+                </div>
+
+                <div id="verdictBadge" class="verdict">--</div>
+                
+                <div id="relocationBanner" class="relocation-banner"></div>
+
+                <div id="map" style="height: 300px; width: 100%; border-radius: 12px; margin: 1rem 0; display: none; border: 1px solid rgba(255,255,255,0.1);"></div>
+
+                <div id="justificationsList" class="justifications"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('careerForm');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultsPlaceholder = document.getElementById('resultsPlaceholder');
+        const resultsSection = document.getElementById('resultsSection');
+        const gaugeFill = document.getElementById('gaugeFill');
+        const scoreValue = document.getElementById('scoreValue');
+        const verdictBadge = document.getElementById('verdictBadge');
+        const justificationsList = document.getElementById('justificationsList');
+
+        const goalTypeRadios = document.querySelectorAll('input[name="goal_type"]');
+        const tierGroup = document.getElementById('tierGroup');
+        const workModeGroup = document.getElementById('workModeGroup');
+        const previousRoleContainer = document.getElementById('previousRoleContainer');
+        const fundingPreferenceContainer = document.getElementById('fundingPreferenceContainer');
+        const targetLabel = document.getElementById('targetLabel');
+        const skillsLabel = document.getElementById('skillsLabel');
+        
+        const previousRoleInput = document.getElementById('previous_role');
+        const currentRoleInput = document.getElementById('current_role');
+        const targetRoleInput = document.getElementById('target_role');
+        const currentSkills = document.getElementById('current_skills');
+        const resumeUpload = document.getElementById('resumeUpload');
+        const uploadStatus = document.getElementById('uploadStatus');
+
+        // PDF Auto-Fill Logic
+        resumeUpload.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            uploadStatus.textContent = 'Parsing resume...';
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/parse_pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('PDF parsing failed');
+
+                const data = await response.json();
+                currentRoleInput.value = data.current_role || '';
+                previousRoleInput.value = data.previous_role || '';
+                currentSkills.value = data.skills || '';
+                uploadStatus.textContent = 'Resume parsed successfully!';
+                uploadStatus.style.color = 'var(--success)';
+            } catch (err) {
+                uploadStatus.textContent = 'Error: ' + err.message;
+                uploadStatus.style.color = 'var(--danger)';
+            }
+        });
+
+        function updateUI(goalType) {
+            if (goalType === 'Education') {
+                tierGroup.style.display = 'block';
+                workModeGroup.style.display = 'none';
+                previousRoleContainer.style.display = 'none';
+                fundingPreferenceContainer.style.display = 'block';
+                targetLabel.textContent = 'Target Degree/Program';
+                skillsLabel.textContent = 'Skills, Subjects, or Research Experience';
+            } else {
+                tierGroup.style.display = 'none';
+                workModeGroup.style.display = 'block';
+                previousRoleContainer.style.display = 'block';
+                fundingPreferenceContainer.style.display = 'none';
+                targetLabel.textContent = 'Target Role';
+                skillsLabel.textContent = 'Current Skills (CSV)';
+            }
+        }
+
+        goalTypeRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => updateUI(e.target.value));
+        });
+
+        // Initialize UI with default checked value
+        const initialGoalType = document.querySelector('input[name="goal_type"]:checked').value;
+        updateUI(initialGoalType);
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const goalType = document.querySelector('input[name="goal_type"]:checked').value;
+            const currentRole = currentRoleInput.value.trim();
+            const targetRole = targetRoleInput.value.trim();
+            const userStory = document.getElementById('userStory').value.trim();
+
+            if (!userStory && !currentRole && !targetRole) {
+                alert("Please either fill in the specific fields or describe your situation in the text box.");
+                return;
+            }
+
+            analyzeBtn.textContent = 'Consulting AI Strategy...';
+            analyzeBtn.disabled = true;
+            const payload = {
+                current_role: currentRoleInput.value,
+                target_role: targetRoleInput.value,
+                current_skills: currentSkills.value,
+                current_location: document.getElementById('current_location').value,
+                user_story: document.getElementById('userStory').value,
+                work_preference: document.getElementById('work_preference').value,
+                goal_type: goalType,
+                education_tier: goalType === 'Education' ? document.getElementById('education_tier').value : null,
+                previous_role: previousRoleInput.value,
+                work_mode_preference: goalType === 'Career' ? document.getElementById('work_mode_preference').value : null
+            };
+
+            try {
+                const response = await fetch('/analyze_career', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error('AI analysis failed');
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                analyzeBtn.textContent = 'Analyze Path';
+                analyzeBtn.disabled = false;
+            }
+        });
+
+        let map;
+
+        function displayResults(data) {
+            resultsPlaceholder.style.display = 'none';
+            resultsSection.classList.add('active');
+
+            const score = data.overall_score;
+            scoreValue.textContent = score;
+            
+            const circumference = 628;
+            const offset = circumference - (score / 100) * circumference;
+            gaugeFill.style.strokeDashoffset = offset;
+
+            let color = 'var(--primary)';
+            if (score >= 80) color = 'var(--success)';
+            else if (score >= 50) color = 'var(--warning)';
+            else color = 'var(--danger)';
+            
+            gaugeFill.style.stroke = color;
+            verdictBadge.textContent = data.verdict;
+            verdictBadge.style.color = color;
+            verdictBadge.style.backgroundColor = `${color}22`;
+
+            // Relocation Banner
+            const relocationBanner = document.getElementById('relocationBanner');
+            if (data.is_relocation_recommended !== undefined) {
+                relocationBanner.style.display = 'block';
+                relocationBanner.className = 'relocation-banner ' + 
+                    (data.is_relocation_recommended ? 'relocation-recommended' : 'relocation-not-recommended');
+                
+                const title = data.is_relocation_recommended ? 'Relocation Recommended' : 'Relocation Not Recommended';
+                relocationBanner.innerHTML = `<strong>${title}:</strong> ${data.relocation_explanation}`;
+            } else {
+                relocationBanner.style.display = 'none';
+            }
+
+            // Map Rendering
+            const mapDiv = document.getElementById('map');
+            if (data.recommended_location) {
+                mapDiv.style.display = 'block';
+                const loc = data.recommended_location;
+                
+                if (map) {
+                    map.remove();
+                }
+                
+                map = L.map('map').setView([loc.latitude, loc.longitude], 10);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+
+                const marker = L.marker([loc.latitude, loc.longitude]).addTo(map);
+                marker.bindPopup(`<b>${loc.name}</b><br>${loc.hover_details}`).openPopup();
+                
+                // Force map resize to fix layout issues
+                setTimeout(() => map.invalidateSize(), 100);
+            } else {
+                mapDiv.style.display = 'none';
+            }
+
+            justificationsList.innerHTML = '';
+            data.justifications.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'justification-item';
+                div.style.animationDelay = `${0.2 * index}s`;
+                div.style.borderLeftColor = color;
+                
+                div.innerHTML = `
+                    <p style="margin-bottom: 0.5rem;">${item.text}</p>
+                    <span style="color: var(--text-muted); font-size: 0.8rem; font-style: normal;">
+                        (Source Website: ${item.source} | Date: ${item.date})
+                    </span>
+                `;
+                justificationsList.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
